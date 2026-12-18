@@ -12,21 +12,24 @@ void main() {
   );
 
   group('AuditService (FR10)', () {
-    test('TC-FR10-02: empty reason is rejected', () {
+    test('TC-FR10-01: "Typos fixed" (10 non-whitespace) is accepted', () {
+      expect(() => service.validateReason('Typos fixed'), returnsNormally);
+    });
+
+    test('TC-FR10-02: "Typo fixed" (9 non-whitespace) is rejected', () {
+      expect(() => service.validateReason('Typo fixed'), throwsAuditRule);
+    });
+
+    test('TC-FR10-03: empty reason is rejected', () {
       expect(() => service.validateReason(''), throwsAuditRule);
     });
 
-    test('TC-FR10-03: 9-character reason rejected, 10 accepted', () {
-      expect(() => service.validateReason('123456789'), throwsAuditRule);
-      expect(() => service.validateReason('1234567890'), returnsNormally);
+    test('TC-FR10-04: ten spaces are rejected', () {
+      expect(() => service.validateReason('          '), throwsAuditRule);
     });
 
-    test('whitespace does not count toward the minimum', () {
-      expect(
-        () => service.validateReason('  1234 5678 9  \n'),
-        throwsAuditRule,
-      );
-      expect(() => service.validateReason(' 12345 67890 '), returnsNormally);
+    test('tabs and newlines do not count toward the minimum', () {
+      expect(() => service.validateReason('\t123456789\n'), throwsAuditRule);
     });
   });
 }
