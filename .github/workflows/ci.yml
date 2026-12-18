@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - main
+      - develop
       - prototype/**
+      - feature/**
   pull_request:
     branches:
       - main
+      - develop
   workflow_dispatch:
 
 jobs:
@@ -34,8 +37,32 @@ jobs:
       - name: Run static analysis (flutter analyze)
         run: flutter analyze --no-fatal-infos
 
-      - name: Run widget & unit tests (flutter test)
-        run: flutter test
+      - name: Run widget & unit tests with coverage (flutter test --coverage)
+        run: flutter test --coverage
+
+      - name: Install lcov
+        continue-on-error: true
+        run: sudo apt-get update && sudo apt-get install -y lcov
+
+      - name: Coverage summary (overall)
+        continue-on-error: true
+        run: lcov --summary coverage/lcov.info
+
+      - name: Coverage summary (business rules - lib/services, lib/core, lib/repositories)
+        continue-on-error: true
+        run: |
+          lcov --extract coverage/lcov.info \
+            '*lib/services/*' '*lib/core/*' '*lib/repositories/*' \
+            --output-file coverage/lcov_business.info
+          lcov --summary coverage/lcov_business.info
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: prototype/coverage/
+          if-no-files-found: warn
 
   srs-and-secret-hygiene:
     name: SRS & Secret Hygiene Check
